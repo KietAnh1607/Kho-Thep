@@ -102,9 +102,9 @@
             </div>
           </div>
           <div class="d-flex header-buttons gap-3">
-            <button class="btn btn-outline-light fw-bold no-print" onclick="openApiConfigModal()" title="Cấu hình link API Google Sheet"><span class="api-dot offline me-1" id="apiStatusDot"></span><span id="apiStatusText">Kết nối Sheet</span></button>
-            <button class="btn btn-outline-light fw-bold no-print" onclick="openUpdateAppModal()" title="Cập nhật giao diện & tính năng mới"><i class="fa-solid fa-cloud-arrow-down me-1"></i>Cập nhật</button>
-            <button class="btn btn-light fw-bold no-print" onclick="refreshData(true)"><i class="fa-solid fa-rotate me-2"></i>Làm mới</button>
+            <button class="btn btn-outline-light fw-bold no-print d-none" onclick="openApiConfigModal()" title="Cấu hình link API Google Sheet"><span class="api-dot offline me-1" id="apiStatusDot"></span><span id="apiStatusText">Kết nối Sheet</span></button>
+            <button class="btn btn-outline-light fw-bold no-print text-nowrap" onclick="openUpdateAppModal()" title="Cập nhật giao diện & tính năng mới"><i class="fa-solid fa-cloud-arrow-down me-1"></i>Cập nhật</button>
+            <button class="btn btn-light fw-bold no-print text-nowrap" onclick="refreshData(true)"><i class="fa-solid fa-rotate me-2"></i>Làm mới</button>
             <button class="btn btn-print fw-bold no-print" onclick="window.print()"><i class="fa-solid fa-camera me-2"></i>In Tổng Quan</button>
           </div>
         </div>
@@ -774,7 +774,16 @@
             Tải bản cập nhật giao diện &amp; tính năng mới nhất (<code>index.html</code>, <code>css</code>, <code>js</code>) từ GitHub Pages, GitHub Raw hoặc thư mục mạng nội bộ mà không cần gửi lại file <code>.exe</code>.
           </p>
           <label for="updateBaseUrlInput" class="form-label fw-bold small">Link nguồn cập nhật (Base URL hoặc đường dẫn thư mục):</label>
-          <input type="text" class="form-control mb-2" id="updateBaseUrlInput" placeholder="https://raw.githubusercontent.com/ten-ban/kho-thep/main/">
+          <input type="text" class="form-control mb-2" id="updateBaseUrlInput" placeholder="https://raw.githubusercontent.com/KietAnh1607/Kho-Thep/main/">
+          <div id="updateProgressWrap" class="mt-2 d-none">
+            <div class="d-flex justify-content-between small mb-1">
+              <span id="updateProgressLabel" class="text-primary fw-semibold">Đang chuẩn bị...</span>
+              <span id="updateProgressPercent" class="fw-bold text-primary">0%</span>
+            </div>
+            <div class="progress" style="height: 10px; border-radius: 999px;">
+              <div id="updateProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%;"></div>
+            </div>
+          </div>
           <div id="updateAppStatus" class="small mt-2"></div>
         </div>
         <div class="modal-footer justify-content-between">
