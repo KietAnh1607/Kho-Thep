@@ -1413,7 +1413,7 @@
                     let availablePhieus = getAvailablePhieuBu(item.code, item.colL, item.project, item.date);
 
                     if (availablePhieus.length > 0) {
-                        let options = availablePhieus.map(p => `<option value="${p}">${p}</option>`).join('');
+                        let options = availablePhieus.map(p => `<option value="${p.uniqueKey}">P:${p.colL} | L:${p.colM} - ${p.project}</option>`).join('');
                         extraTd = `
                         <td class="text-center bg-danger bg-opacity-10 border-start border-danger" style="min-width: 170px;">
                             <div class="d-flex flex-column gap-1 p-1">
@@ -3336,7 +3336,7 @@ function exportGlobalProgressPDF() {
 }
 
     function getAvailablePhieuBu(itemCode, currentPhieu, currentProject, sourceDateStr) {
-        let phieus = new Set();
+        let phieuItems = new Map();
         let sourceDateObj = parseDateObj(sourceDateStr);
 
         rawProgressData.forEach(r => {
@@ -3348,19 +3348,19 @@ function exportGlobalProgressPDF() {
             let rPhieuStr = String(r.colL || "").trim();
             let currentPhieuStr = String(currentPhieu || "").trim();
 
-            if (rCodeStr === itemCodeStr && rPhieuStr !== currentPhieuStr && rProjectStr === currentProjectStr) {
+            if (rCodeStr === itemCodeStr && (rPhieuStr !== currentPhieuStr || rProjectStr !== currentProjectStr)) {
                 let reqQty = parseFloat(r.qty) || 0;
                 let doneQty = parseFloat(r.progQty) || 0;
                 
                 if (reqQty > doneQty) {
                     let targetDateObj = parseDateObj(r.date);
                     if (!sourceDateObj || !targetDateObj || targetDateObj >= sourceDateObj) {
-                        phieus.add(r.colL);
+                        phieuItems.set(r.uniqueKey, r);
                     }
                 }
             }
         });
-        return Array.from(phieus);
+        return Array.from(phieuItems.values());
     }
 
     function toggleProgressArea() { toggleSidePanel('progressArea', showProgressGrid); }
@@ -3376,7 +3376,7 @@ function exportGlobalProgressPDF() {
         rawProgressData.forEach(r => {
             if (!isMatchSteelType(r)) return;
 
-            let key = (r.colL || "") + "|" + (r.colM || "");
+            let key = (r.colL || "") + "|" + (r.colM || "") + "|" + (r.project || "");
             if (!ticketStatus[key]) ticketStatus[key] = { hasOver: false, hasMissing: false };
 
             let pQty = parseFloat(r.progQty) || 0;
@@ -3390,7 +3390,7 @@ function exportGlobalProgressPDF() {
         rawProgressData.forEach(r => {
             if (!isMatchSteelType(r)) return;
 
-            let key = (r.colL || "") + "|" + (r.colM || "");
+            let key = (r.colL || "") + "|" + (r.colM || "") + "|" + (r.project || "");
             let isProjMatch = (pSelected === 'ALL' || r.project === pSelected);
             let tStatus = ticketStatus[key];
             
@@ -3402,7 +3402,7 @@ function exportGlobalProgressPDF() {
         let overItems = rawProgressData.filter(r => {
             if (!isMatchSteelType(r)) return false;
             
-            let key = (r.colL || "") + "|" + (r.colM || "");
+            let key = (r.colL || "") + "|" + (r.colM || "") + "|" + (r.project || "");
             return overTickets.has(key);
         });
 
@@ -3435,7 +3435,7 @@ function exportGlobalProgressPDF() {
             if (isOverAllocated) {
                 let availablePhieus = getAvailablePhieuBu(item.code, item.colL, item.project, item.date);
                 if (availablePhieus.length > 0) {
-                    let options = availablePhieus.map(p => `<option value="${p}">${p}</option>`).join('');
+                    let options = availablePhieus.map(p => `<option value="${p.uniqueKey}">P:${p.colL} | L:${p.colM} - ${p.project}</option>`).join('');
                     extraTd = `
                     <td class="text-center bg-danger bg-opacity-10 border-start border-danger p-2" style="min-width: 220px;">
                         <div class="d-flex flex-column gap-1">
@@ -3490,21 +3490,26 @@ function exportGlobalProgressPDF() {
     function applyDeduction(sourceKey, itemCode, maxOverQty) {
         let selectEl = document.getElementById(`select-bu-${sourceKey}`);
         let inputEl = document.getElementById(`input-bu-${sourceKey}`); 
-        let targetPhieu = selectEl.value;
+        let targetUniqueKey = selectEl.value;
         let transferQty = parseFloat(inputEl.value) || 0; 
         
-        if (!targetPhieu) { showAppToast("Vui lòng chọn Phiếu đích để bù khối lượng!", "warning"); selectEl.focus(); return; }
+        if (!targetUniqueKey) { showAppToast("Vui lòng chọn Phiếu đích để bù khối lượng!", "warning"); selectEl.focus(); return; }
         if (transferQty <= 0) { showAppToast("Số lượng chuyển bù phải lớn hơn 0!", "warning"); inputEl.focus(); return; }
         if (transferQty > maxOverQty) { showAppToast(`Số lượng vượt quá số dư (${fmt(maxOverQty)})!`, "warning"); inputEl.focus(); return; }
 
         let sourceItem = rawProgressData.find(r => r.uniqueKey === sourceKey);
-        let targetItem = rawProgressData.find(r => String(r.code || "").trim() === String(itemCode || "").trim() && String(r.colL || "").trim() === String(targetPhieu).trim());
+        let targetItem = rawProgressData.find(r => r.uniqueKey === targetUniqueKey);
 
+        if (!sourceItem) { showAppToast("Không tìm thấy dòng cấp dư cần khấu trừ!", "danger"); return; }
         if (!targetItem) { showAppToast("Không tìm thấy mã vật tư này trong Phiếu đích!", "danger"); return; }
+        if (String(targetItem.code || "").trim() !== String(itemCode || "").trim()) {
+            showAppToast("Mã vật tư của Phiếu đích không khớp!", "danger");
+            return;
+        }
 
         sourceItem.progQty -= transferQty; targetItem.progQty += transferQty;
 
-        let noteSource = `[Đã bù ${fmt(transferQty)} sang P:${targetPhieu}]`;
+        let noteSource = `[Đã bù ${fmt(transferQty)} sang P:${targetItem.colL}]`;
         let noteTarget = `[Nhận bù ${fmt(transferQty)} từ P:${sourceItem.colL}]`;
         sourceItem.colP = (sourceItem.colP ? sourceItem.colP + " | " : "") + noteSource;
         targetItem.colP = (targetItem.colP ? targetItem.colP + " | " : "") + noteTarget;
